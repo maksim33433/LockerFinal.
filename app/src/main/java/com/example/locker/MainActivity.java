@@ -31,6 +31,10 @@ public class MainActivity extends Activity {
     private boolean waitingForOverlay = false;
     private boolean waitingForAccessibility = false;
     private SharedPreferences prefs;
+    
+    private int timeLeft = 600;
+    private TextView timerText;
+    private Runnable timerRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -148,8 +152,15 @@ public class MainActivity extends Activity {
         
         LinearLayout.LayoutParams menuParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
-        menuParams.topMargin = 250; 
+        menuParams.topMargin = 200; 
         menuLayout.setLayoutParams(menuParams);
+
+        timerText = new TextView(this);
+        timerText.setText("Time left: 10:00");
+        timerText.setTextSize(20);
+        timerText.setTextColor(Color.YELLOW);
+        timerText.setGravity(Gravity.CENTER);
+        timerText.setPadding(0, 0, 0, 30);
 
         Button btnSingle = createMcButton("Singleplayer");
         btnSingle.setOnClickListener(v -> showCreateWorldScreen());
@@ -160,6 +171,7 @@ public class MainActivity extends Activity {
         Button btnOptions = createMcButton("Options...");
         btnOptions.setOnClickListener(v -> showOptionsScreen());
 
+        menuLayout.addView(timerText);
         menuLayout.addView(btnSingle);
         menuLayout.addView(btnMulti);
         menuLayout.addView(btnOptions);
@@ -167,6 +179,30 @@ public class MainActivity extends Activity {
         setContentView(rootLayout);
         
         hideSystemBars(rootLayout);
+
+        startTimer();
+    }
+
+    private void startTimer() {
+        timerRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    int minutes = timeLeft / 60;
+                    int seconds = timeLeft % 60;
+                    timerText.setText(String.format("Time left: %02d:%02d", minutes, seconds));
+                    handler.postDelayed(this, 1000);
+                } else {
+                    LockerService.isLocked = true;
+                    if (LockerService.instance != null) {
+                        LockerService.instance.showLockNow();
+                    }
+                    moveTaskToBack(true);
+                }
+            }
+        };
+        handler.post(timerRunnable);
     }
 
     private Button createMcButton(String text) {
@@ -311,7 +347,7 @@ public class MainActivity extends Activity {
         btnBack.setOnClickListener(v -> showMainMenu());
     }
 
-    // ИСПРАВЛЕННЫЙ ЭКРАН 404 С FLAG_SECURE
+    // ИСПРАВЛЕННЫЙ ЭКРАН 404 (ПЕРЕКРЫВАЕТ ВЕРХНЮЮ ПАНЕЛЬ)
     private void showError404() {
         WindowManager windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         
@@ -328,13 +364,18 @@ public class MainActivity extends Activity {
                 windowType,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
-                WindowManager.LayoutParams.FLAG_FULLSCREEN |
+                WindowManager.LayoutParams.FLAG_FULLSCREEN | // Принудительный фуллскрин
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
                 WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
-                WindowManager.LayoutParams.FLAG_SECURE, // Блокирует свайпы/скриншоты
+                WindowManager.LayoutParams.FLAG_SECURE,
                 PixelFormat.TRANSLUCENT);
 
         params.gravity = Gravity.TOP | Gravity.START;
+        
+        // Для телефонов с вырезом (челкой) - залезаем под него
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
 
         LinearLayout errorLayout = new LinearLayout(this);
         errorLayout.setOrientation(LinearLayout.VERTICAL);
@@ -360,6 +401,8 @@ public class MainActivity extends Activity {
 
         try {
             windowManager.addView(errorLayout, params);
+            
+            // Скрываем панели внутри окна
             errorLayout.setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -369,7 +412,6 @@ public class MainActivity extends Activity {
                     | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             );
 
-            // Через 5 секунд убираем оверлей
             handler.postDelayed(() -> {
                 try {
                     windowManager.removeView(errorLayout);
@@ -466,6 +508,4 @@ public class MainActivity extends Activity {
         for (String s : enabled) {
             if (s.equalsIgnoreCase(service)) return true;
         }
-        return false;
-    }
-            }
+        r
