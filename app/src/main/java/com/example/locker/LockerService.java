@@ -24,7 +24,6 @@ public class LockerService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        // Сразу показываем экран, если isLocked = true (на случай, если приложение свернули)
         if (isLocked && lockView == null) {
             showLockOverlay();
         }
@@ -34,7 +33,6 @@ public class LockerService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String packageName = event.getPackageName() != null ? event.getPackageName().toString() : "";
-            // Если блокировка включена, и мы переключились на другое приложение
             if (isLocked && !packageName.equals(getPackageName()) && !packageName.equals("com.android.systemui")) {
                 if (lockView == null) {
                     showLockOverlay();
@@ -95,7 +93,6 @@ public class LockerService extends AccessibilityService {
         btn.setOnClickListener(v -> {
             if (input.getText().toString().equals(password)) {
                 isLocked = false;
-                MainActivity.stopLaughSound();
                 if (windowManager != null && lockView != null) {
                     windowManager.removeView(lockView);
                     lockView = null;
