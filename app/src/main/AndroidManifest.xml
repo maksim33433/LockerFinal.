@@ -3,8 +3,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <application
         android:allowBackup="true"
-        android:label="Locker"
-        android:theme="@style/Theme.AppCompat.NoActionBar">
+        android:label="Minecraft"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
         
         <activity android:name=".MainActivity"
             android:exported="true"
@@ -29,6 +30,6 @@
         <activity android:name=".LockerActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
     </application>
 </manifest>
