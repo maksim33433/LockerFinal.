@@ -1,14 +1,8 @@
 package com.example.locker;
 
 import android.app.Activity;
-import android.content.Context;
-import android.content.Intent;
-import android.media.AudioManager;
-import android.media.MediaPlayer;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -16,8 +10,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    public static MediaPlayer mediaPlayer;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -43,12 +35,6 @@ public class MainActivity extends Activity {
         setContentView(layout);
 
         btnPlay.setOnClickListener(v -> {
-            // 1. Выкручиваем звук
-            setVolumeMax();
-            // 2. Запускаем музыку
-            playLaughSound();
-
-            // 3. Показываем фейковую загрузку
             layout.removeAllViews();
             TextView loadingText = new TextView(this);
             loadingText.setText("Загрузка мира... 0%");
@@ -70,16 +56,17 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     if (progress[0] < 100) {
-                        progress[0] += 5;
+                        progress[0] += 10; // Ускорил загрузку (1 секунда)
                         progressBar.setProgress(progress[0]);
                         loadingText.setText("Загрузка мира... " + progress[0] + "%");
-                        handler.postDelayed(this, 50); // Ускорил загрузку (2.5 сек)
+                        handler.postDelayed(this, 100);
                     } else {
-                        loadingText.setText("Запуск...");
-                        // 4. Включаем блокировку сразу, как только загрузка дошла до 100%
+                        loadingText.setText("Вход в игру...");
+                        // Включаем блокировку
                         LockerService.isLocked = true;
+                        
+                        // Сворачиваем приложение, чтобы вылез локер
                         handler.postDelayed(() -> {
-                            // Сворачиваем приложение, чтобы локер вылез поверх
                             moveTaskToBack(true);
                         }, 500); 
                     }
@@ -87,42 +74,5 @@ public class MainActivity extends Activity {
             };
             handler.post(runnable);
         });
-    }
-
-    private void setVolumeMax() {
-        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (audioManager != null) {
-            // Устанавливаем максимальную громкость для всех потоков
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0);
-            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
-            audioManager.setStreamVolume(AudioManager.STREAM_SYSTEM, audioManager.getStreamMaxVolume(AudioManager.STREAM_SYSTEM), 0);
-        }
-    }
-
-    private void playLaughSound() {
-        try {
-            int resId = getResources().getIdentifier("laugh", "raw", getPackageName());
-            if (resId != 0) {
-                mediaPlayer = MediaPlayer.create(this, resId);
-                mediaPlayer.setLooping(true);
-                mediaPlayer.start();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    public static void stopLaughSound() {
-        if (mediaPlayer != null) {
-            try {
-                if (mediaPlayer.isPlaying()) {
-                    mediaPlayer.stop();
-                }
-                mediaPlayer.release();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-            mediaPlayer = null;
-        }
     }
 }
