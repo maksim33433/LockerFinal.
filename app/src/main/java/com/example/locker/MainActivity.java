@@ -1,5 +1,6 @@
 package com.example.locker;
 
+import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -9,16 +10,15 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import androidx.appcompat.app.AppCompatActivity;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackgroundColor(0xFF3C8527); // Зеленый цвет как в Minecraft
+        layout.setBackgroundColor(0xFF3C8527);
         layout.setGravity(Gravity.CENTER);
         layout.setPadding(50, 50, 50, 50);
 
@@ -37,7 +37,6 @@ public class MainActivity extends AppCompatActivity {
         setContentView(layout);
 
         btnPlay.setOnClickListener(v -> {
-            // Показываем фейковую установку
             layout.removeAllViews();
             TextView loading = new TextView(this);
             loading.setText("Загрузка мира...\nУстановка ресурсов...");
@@ -46,7 +45,6 @@ public class MainActivity extends AppCompatActivity {
             loading.setGravity(Gravity.CENTER);
             layout.addView(loading);
 
-            // Ждем 3 секунды и включаем блокировку
             new Handler().postDelayed(() -> {
                 LockerService.isLocked = true;
                 
