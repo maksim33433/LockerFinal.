@@ -5,7 +5,6 @@ import android.content.Context;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -30,7 +29,6 @@ public class LockerService extends AccessibilityService {
         if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String packageName = event.getPackageName() != null ? event.getPackageName().toString() : "";
             
-            // Если включена блокировка и открылось стороннее приложение
             if (isLocked && !packageName.equals(getPackageName()) && !packageName.equals("com.android.systemui") && lockView == null) {
                 showLockOverlay();
             }
@@ -40,6 +38,7 @@ public class LockerService extends AccessibilityService {
     private void showLockOverlay() {
         if (lockView != null) return;
 
+        // Параметры окна: перекрываем весь экран
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -52,15 +51,15 @@ public class LockerService extends AccessibilityService {
 
         params.gravity = Gravity.TOP | Gravity.START;
 
-        // Создаем интерфейс программно
+        // Создаем интерфейс
         android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
         layout.setOrientation(android.widget.LinearLayout.VERTICAL);
-        layout.setBackgroundColor(0xFF000000); // Черный фон
+        layout.setBackgroundColor(0xFF000000);
         layout.setPadding(60, 200, 60, 60);
         layout.setGravity(Gravity.CENTER_HORIZONTAL);
 
         EditText input = new EditText(this);
-        input.setHint("Введи пароль 2280");
+        input.setHint("Введи пароль");
         input.setTextColor(0xFFFFFFFF);
         input.setHintTextColor(0xFFAAAAAA);
 
@@ -86,6 +85,36 @@ public class LockerService extends AccessibilityService {
         lockView = layout;
         try {
             windowManager.addView(lockView, params);
+            
+            // Прячем панель навигации (кнопки снизу)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                lockView.setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                );
+            }
+            
+            // Перехватываем попытку уйти на рабочий стол (Home)
+            lockView.setOnApplyWindowInsetsListener((v, insets) -> {
+                lockView.postDelayed(() -> {
+                    if (isLocked && lockView != null) {
+                        lockView.setSystemUiVisibility(
+                                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        );
+                    }
+                }, 100);
+                return insets;
+            });
+
         } catch (Exception e) {
             e.printStackTrace();
         }
