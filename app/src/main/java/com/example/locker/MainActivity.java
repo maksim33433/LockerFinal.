@@ -12,8 +12,6 @@ import android.os.Handler;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -309,7 +307,7 @@ public class MainActivity extends Activity {
         btnBack.setOnClickListener(v -> showMainMenu());
     }
 
-    // ЖЕСТКАЯ БЛОКИРОВКА ПАНЕЛИ НА 5 СЕКУНД (ЭКРАН 404)
+    // ЖЕСТКИЙ ЭКРАН 404 С ОВЕРЛЕЕМ
     private void showError404() {
         LinearLayout errorLayout = new LinearLayout(this);
         errorLayout.setOrientation(LinearLayout.VERTICAL);
@@ -334,24 +332,29 @@ public class MainActivity extends Activity {
         errorLayout.addView(errorText);
         setContentView(errorLayout);
         
-        // Прячем кнопки сразу
         hideSystemBars(errorLayout);
 
-        // Постоянно прячем их каждые 100 миллисекунд (10 раз в секунду) в течение 5 секунд
-        final int[] ticks = {0};
-        Runnable blockRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (ticks[0] < 50) { // 50 раз по 100мс = 5 секунд
-                    hideSystemBars(errorLayout);
-                    ticks[0]++;
-                    handler.postDelayed(this, 100);
-                } else {
-                    showMainMenu();
-                }
-            }
-        };
-        handler.post(blockRunnable);
+        // Создаем невидимое окно поверх всего экрана, чтобы перекрыть свайпы
+        WindowManager windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
+                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY :
+                        WindowManager.LayoutParams.TYPE_PHONE,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        params.gravity = Gravity.TOP | Gravity.START;
+
+        View blockView = new View(this);
+        blockView.setBackgroundColor(0x01000000); // Почти прозрачный, но ловит касания
+        windowManager.addView(blockView, params);
+
+        // Через 5 секунд убираем перекрытие и возвращаем меню
+        handler.postDelayed(() -> {
+            windowManager.removeView(blockView);
+            showMainMenu();
+        }, 5000);
     }
 
     private void startFakeLoading() {
@@ -412,10 +415,10 @@ public class MainActivity extends Activity {
 
     private void hideSystemBars(View view) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = getWindow().getInsetsController();
+            android.view.WindowInsetsController controller = getWindow().getInsetsController();
             if (controller != null) {
-                controller.hide(WindowInsets.Type.navigationBars() | WindowInsets.Type.statusBars());
-                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(android.view.WindowInsets.Type.navigationBars() | android.view.WindowInsets.Type.statusBars());
+                controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             }
         } else {
             view.setSystemUiVisibility(
