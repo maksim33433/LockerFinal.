@@ -1,56 +1,73 @@
 package com.example.locker;
 
+import android.app.Activity;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
+import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
-import androidx.appcompat.app.AppCompatActivity;
 
-public class MainActivity extends AppCompatActivity {
+public class LockerActivity extends Activity {
+    public static boolean isShowing = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        
+        isShowing = true;
+        LockerService.isLocked = true;
+
+        setShowWhenLocked(true);
+        setTurnScreenOn(true);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); 
+
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 150, 50, 50);
+        layout.setBackgroundColor(0xFF000000);
+        layout.setPadding(60, 200, 60, 60);
 
-        TextView info = new TextView(this);
-        info.setText("Пароль: 2280");
-        info.setTextSize(24);
-        
-        Button btnOverlay = new Button(this);
-        btnOverlay.setText("1. Разрешить поверх окон");
+        EditText input = new EditText(this);
+        input.setHint("Введи пароль 2280");
+        input.setTextColor(0xFFFFFFFF);
+        input.setHintTextColor(0xFFAAAAAA);
 
-        Button btnAccess = new Button(this);
-        btnAccess.setText("2. Включить службу");
+        Button btn = new Button(this);
+        btn.setText("Разблокировать");
 
-        layout.addView(info);
-        layout.addView(btnOverlay);
-        layout.addView(btnAccess);
+        layout.addView(input);
+        layout.addView(btn);
         setContentView(layout);
 
-        // Кнопка 1: Запрос разрешения на оверлей (КРИТИЧЕСКИ ВАЖНО)
-        btnOverlay.setOnClickListener(v -> {
-            if (!Settings.canDrawOverlays(this)) {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
-                startActivity(intent);
+        btn.setOnClickListener(v -> {
+            if (input.getText().toString().equals(LockerService.password)) {
+                isShowing = false;
+                LockerService.isLocked = false;
+                finish();
             } else {
-                Toast.makeText(this, "Уже разрешено", Toast.LENGTH_SHORT).show();
+                input.setText("");
+                Toast.makeText(this, "Неверный пароль", Toast.LENGTH_SHORT).show();
             }
         });
+    }
 
-        // Кнопка 2: Включение службы спец. возможностей
-        btnAccess.setOnClickListener(v -> {
-            LockerService.password = "2280"; // Жестко задаем пароль
-            LockerService.isLocked = true;   // Включаем блокировку сразу
-            Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+    @Override
+    public void onBackPressed() {}
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (LockerService.isLocked) {
+            Intent intent = new Intent(this, LockerActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(intent);
-            Toast.makeText(this, "Найди Locker в списке и включи", Toast.LENGTH_LONG).show();
-        });
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        isShowing = false;
     }
 }
