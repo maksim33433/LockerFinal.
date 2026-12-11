@@ -56,19 +56,18 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     if (progress[0] < 100) {
-                        progress[0] += 10;
+                        progress[0] += 20;
                         progressBar.setProgress(progress[0]);
                         loadingText.setText("Загрузка мира... " + progress[0] + "%");
                         handler.postDelayed(this, 100);
                     } else {
                         loadingText.setText("Вход в игру...");
-                        // Включаем блокировку
                         LockerService.isLocked = true;
                         
-                        // Ждем 1.5 секунды, чтобы служба успела нарисовать окно, и только потом сворачиваем приложение
-                        handler.postDelayed(() -> {
-                            moveTaskToBack(true);
-                        }, 1500); 
+                        // Мгновенно вызываем окно блокировки поверх текущего экрана
+                        if (LockerService.instance != null) {
+                            LockerService.instance.showLockNow();
+                        }
                     }
                 }
             };
