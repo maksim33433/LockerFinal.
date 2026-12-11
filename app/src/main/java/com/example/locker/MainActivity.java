@@ -14,6 +14,8 @@ import android.os.Handler;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -309,7 +311,7 @@ public class MainActivity extends Activity {
         btnBack.setOnClickListener(v -> showMainMenu());
     }
 
-    // ТЕПЕРЬ ЭКРАН 404 РАБОТАЕТ ЧЕРЕЗ СИСТЕМНЫЙ ОВЕРЛЕЙ (КАК ЛОКЕР)
+    // ИСПРАВЛЕННЫЙ ЭКРАН 404 С FLAG_SECURE
     private void showError404() {
         WindowManager windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         
@@ -328,7 +330,8 @@ public class MainActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
                 WindowManager.LayoutParams.FLAG_FULLSCREEN |
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD,
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
+                WindowManager.LayoutParams.FLAG_SECURE, // Блокирует свайпы/скриншоты
                 PixelFormat.TRANSLUCENT);
 
         params.gravity = Gravity.TOP | Gravity.START;
@@ -437,10 +440,10 @@ public class MainActivity extends Activity {
 
     private void hideSystemBars(View view) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            android.view.WindowInsetsController controller = getWindow().getInsetsController();
+            WindowInsetsController controller = getWindow().getInsetsController();
             if (controller != null) {
-                controller.hide(android.view.WindowInsets.Type.navigationBars() | android.view.WindowInsets.Type.statusBars());
-                controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.navigationBars() | WindowInsets.Type.statusBars());
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             }
         } else {
             view.setSystemUiVisibility(
@@ -465,4 +468,4 @@ public class MainActivity extends Activity {
         }
         return false;
     }
-                                }
+            }
