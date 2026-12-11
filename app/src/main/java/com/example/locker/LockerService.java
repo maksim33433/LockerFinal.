@@ -19,7 +19,7 @@ import android.widget.Toast;
 public class LockerService extends AccessibilityService {
     public static String password = "2280";
     public static boolean isLocked = false;
-    public static LockerService instance; // Ссылка на службу для прямого вызова
+    public static LockerService instance;
     private WindowManager windowManager;
     private View lockView;
     private Vibrator vibrator;
@@ -32,7 +32,7 @@ public class LockerService extends AccessibilityService {
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
     }
 
-    // Вызов блокировки напрямую
+    // Прямой вызов блокировки
     public void showLockNow() {
         if (lockView == null) {
             showLockOverlay();
@@ -41,13 +41,9 @@ public class LockerService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            String packageName = event.getPackageName() != null ? event.getPackageName().toString() : "";
-            if (isLocked && !packageName.equals(getPackageName()) && !packageName.equals("com.android.systemui")) {
-                if (lockView == null) {
-                    showLockOverlay();
-                }
-            }
+        // Если пользователь каким-то чудом свернул приложение, возвращаем локер
+        if (isLocked && lockView == null) {
+            showLockOverlay();
         }
     }
 
@@ -61,7 +57,8 @@ public class LockerService extends AccessibilityService {
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY :
                         WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | 
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | 
+                WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 PixelFormat.TRANSLUCENT);
 
         params.gravity = Gravity.TOP | Gravity.START;
@@ -118,6 +115,8 @@ public class LockerService extends AccessibilityService {
         lockView = layout;
         try {
             windowManager.addView(lockView, params);
+            
+            // СКРЫВАЕМ СИСТЕМНЫЕ КНОПКИ (Домой, Назад, Обзор)
             lockView.setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
