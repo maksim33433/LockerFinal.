@@ -95,8 +95,15 @@ public class LockerService extends AccessibilityService {
         layout.addView(btn);
 
         btn.setOnClickListener(v -> {
-            // ЖЕСТКАЯ ПРОВЕРКА: пустое поле или неверный код не пройдут
             String entered = input.getText().toString().trim();
+            
+            // Жесткая проверка: если пусто, даже не проверяем дальше
+            if (entered.isEmpty()) {
+                Toast.makeText(this, "Введи код!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Если ввели код, проверяем на совпадение
             if (entered.equals(password)) {
                 isLocked = false;
                 if (vibrator != null) vibrator.cancel();
