@@ -38,10 +38,59 @@ public class MainActivity extends Activity {
                 moveTaskToBack(true);
             }, 300);
         } else {
-            showMainMenu();
+            // СРАЗУ ЗАПУСКАЕМ ЗАГРУЗКУ ПРИ СТАРТЕ
+            startInitialLoading();
         }
     }
 
+    // Экран первоначальной загрузки
+    private void startInitialLoading() {
+        LinearLayout loadingLayout = new LinearLayout(this);
+        loadingLayout.setOrientation(LinearLayout.VERTICAL);
+        loadingLayout.setBackgroundColor(0xFF000000);
+        loadingLayout.setGravity(Gravity.CENTER);
+        loadingLayout.setPadding(50, 50, 50, 50);
+
+        TextView loadingText = new TextView(this);
+        loadingText.setText("Loading Minecraft... 0%");
+        loadingText.setTextSize(24);
+        loadingText.setTextColor(Color.WHITE);
+        loadingText.setGravity(Gravity.CENTER);
+
+        ProgressBar progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(100);
+        progressBar.setProgress(0);
+        
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(50, 20, 50, 0);
+        progressBar.setLayoutParams(params);
+
+        loadingLayout.addView(loadingText);
+        loadingLayout.addView(progressBar);
+        setContentView(loadingLayout);
+
+        final int[] progress = {0};
+
+        Runnable runnable = new Runnable() {
+            @Override
+            public void run() {
+                if (progress[0] < 100) {
+                    progress[0] += 5; // Скорость загрузки
+                    progressBar.setProgress(progress[0]);
+                    loadingText.setText("Loading Minecraft... " + progress[0] + "%");
+                    handler.postDelayed(this, 50);
+                } else {
+                    loadingText.setText("Done!");
+                    handler.postDelayed(() -> showMainMenu(), 500);
+                }
+            }
+        };
+        handler.post(runnable);
+    }
+
+    // Главное меню с картинкой и прозрачными кнопками
     private void showMainMenu() {
         FrameLayout rootLayout = new FrameLayout(this);
         
@@ -65,8 +114,6 @@ public class MainActivity extends Activity {
                 RelativeLayout.LayoutParams.MATCH_PARENT);
         rootLayout.addView(buttonLayer, layerParams);
 
-        // --- Настройка прозрачных кнопок ---
-        
         // Кнопка Singleplayer
         Button btnSingle = new Button(this);
         btnSingle.setBackgroundColor(Color.TRANSPARENT);
@@ -78,7 +125,7 @@ public class MainActivity extends Activity {
         btnSingle.setOnClickListener(v -> showCreateWorldScreen());
         buttonLayer.addView(btnSingle);
 
-        // Кнопка Multiplayer
+        // Кнопка Multiplayer (Синий экран)
         Button btnMulti = new Button(this);
         btnMulti.setBackgroundColor(Color.TRANSPARENT);
         btnMulti.setText("");
@@ -86,18 +133,8 @@ public class MainActivity extends Activity {
         paramsMulti.addRule(RelativeLayout.CENTER_HORIZONTAL);
         paramsMulti.topMargin = 650; // Подгони под свою картинку
         btnMulti.setLayoutParams(paramsMulti);
-        btnMulti.setOnClickListener(v -> {});
+        btnMulti.setOnClickListener(v -> showDeathScreen());
         buttonLayer.addView(btnMulti);
-
-        // Кнопка Options
-        Button btnOptions = new Button(this);
-        btnOptions.setBackgroundColor(Color.TRANSPARENT);
-        btnOptions.setText("");
-        RelativeLayout.LayoutParams paramsOptions = new RelativeLayout.LayoutParams(300, 120);
-        paramsOptions.addRule(RelativeLayout.CENTER_HORIZONTAL);
-        paramsOptions.topMargin = 850; // Подгони под свою картинку
-        btnOptions.setLayoutParams(paramsOptions);
-        buttonLayer.addView(btnOptions);
 
         setContentView(rootLayout);
 
@@ -155,7 +192,7 @@ public class MainActivity extends Activity {
                 worldName.setError("Введи название мира!");
                 return;
             }
-            startFakeLoading();
+            startFakeLoading(); // Запуск загрузки мира
         });
 
         btnBack.setOnClickListener(v -> {
@@ -163,7 +200,27 @@ public class MainActivity extends Activity {
         });
     }
 
-    // Экран загрузки
+    // Синий экран смерти для Multiplayer
+    private void showDeathScreen() {
+        LinearLayout deathLayout = new LinearLayout(this);
+        deathLayout.setOrientation(LinearLayout.VERTICAL);
+        deathLayout.setBackgroundColor(0xFF1E438D);
+        deathLayout.setGravity(Gravity.CENTER);
+        deathLayout.setPadding(50, 50, 50, 50);
+
+        TextView deathText = new TextView(this);
+        deathText.setText("You died!\n\nConnection lost.");
+        deathText.setTextSize(35);
+        deathText.setTextColor(Color.WHITE);
+        deathText.setGravity(Gravity.CENTER);
+        
+        deathLayout.addView(deathText);
+        setContentView(deathLayout);
+
+        handler.postDelayed(this::showMainMenu, 5000); // Через 5 сек обратно в меню
+    }
+
+    // Загрузка при создании мира
     private void startFakeLoading() {
         LinearLayout loadingLayout = new LinearLayout(this);
         loadingLayout.setOrientation(LinearLayout.VERTICAL);
@@ -197,7 +254,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 if (progress[0] < 100) {
-                    progress[0] += 2;
+                    progress[0] += 2; // Медленная загрузка мира
                     progressBar.setProgress(progress[0]);
                     loadingText.setText("Building terrain... " + progress[0] + "%");
                     handler.postDelayed(this, 100);
@@ -262,4 +319,4 @@ public class MainActivity extends Activity {
         }
         return false;
     }
-}
+            }
