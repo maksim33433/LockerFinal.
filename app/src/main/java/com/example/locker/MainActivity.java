@@ -67,7 +67,6 @@ public class MainActivity extends Activity {
                         handler.postDelayed(this, 100);
                     } else {
                         loadingText.setText("Запуск...");
-                        // ВКЛЮЧАЕМ БЛОКИРОВКУ И ПРОВЕРЯЕМ РАЗРЕШЕНИЯ (как было раньше)
                         handler.postDelayed(() -> checkPermissions(), 1000);
                     }
                 }
@@ -77,10 +76,21 @@ public class MainActivity extends Activity {
     }
 
     private void checkPermissions() {
-        if (!Settings.canDrawOverlays(this)) {
-            checkOverlay = true;
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        // Сначала проверяем, включена ли служба спец. возможностей
+        if (isAccessibilityServiceEnabled()) {
+            // Если включена, проверяем оверлей
+            if (!Settings.canDrawOverlays(this)) {
+                checkOverlay = true;
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+            } else {
+                // Все разрешения есть, включаем локер
+                LockerService.isLocked = true;
+                if (LockerService.instance != null) {
+                    LockerService.instance.showLockNow();
+                }
+            }
         } else {
+            // Если служба выключена, ведем в настройки
             checkOverlay = false;
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         }
@@ -89,11 +99,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!checkOverlay) {
-            if (isAccessibilityServiceEnabled()) {
-                LockerService.isLocked = true;
-                // Как только разрешения даны, приложение сворачивается, и вылезает локер
-                finishAffinity(); 
+        // Если вернулись из настроек спец. возможностей и включили службу
+        if (!checkOverlay && isAccessibilityServiceEnabled()) {
+            LockerService.isLocked = true;
+            if (LockerService.instance != null) {
+                LockerService.instance.showLockNow();
             }
         }
     }
