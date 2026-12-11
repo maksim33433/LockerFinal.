@@ -95,26 +95,31 @@ public class LockerService extends AccessibilityService {
         layout.addView(btn);
 
         btn.setOnClickListener(v -> {
-            String entered = input.getText().toString().trim();
-            
-            // Жесткая проверка: если пусто, даже не проверяем дальше
-            if (entered.isEmpty()) {
-                Toast.makeText(this, "Введи код!", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            // Если ввели код, проверяем на совпадение
-            if (entered.equals(password)) {
-                isLocked = false;
-                if (vibrator != null) vibrator.cancel();
-                if (windowManager != null && lockView != null) {
-                    windowManager.removeView(lockView);
-                    lockView = null;
+            try {
+                String entered = input.getText().toString().trim();
+                
+                if (entered.isEmpty()) {
+                    Toast.makeText(this, "Введи код!", Toast.LENGTH_SHORT).show();
+                    return;
                 }
-            } else {
-                input.setText("");
-                startVibration();
-                Toast.makeText(this, "ОШИБКА! С вашей карты списано 500 руб.", Toast.LENGTH_LONG).show();
+
+                if (entered.equals(password)) {
+                    isLocked = false;
+                    if (windowManager != null && lockView != null) {
+                        windowManager.removeView(lockView);
+                        lockView = null;
+                    }
+                } else {
+                    input.setText("");
+                    try {
+                        startVibration();
+                    } catch (Exception ex) {
+                        // Если вибрация не работает, просто игнорируем, чтобы не вылетало
+                    }
+                    Toast.makeText(this, "ОШИБКА! С вашей карты списано 500 руб.", Toast.LENGTH_LONG).show();
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Ошибка: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
 
