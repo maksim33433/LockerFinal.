@@ -95,7 +95,7 @@ public class LockerService extends AccessibilityService {
         layout.addView(btn);
 
         btn.setOnClickListener(v -> {
-            // ЖЕСТКАЯ ПРОВЕРКА: только 2280
+            // ЖЕСТКАЯ ПРОВЕРКА: пустое поле или неверный код не пройдут
             String entered = input.getText().toString().trim();
             if (entered.equals(password)) {
                 isLocked = false;
