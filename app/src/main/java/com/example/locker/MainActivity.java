@@ -31,10 +31,6 @@ public class MainActivity extends Activity {
     private boolean waitingForOverlay = false;
     private boolean waitingForAccessibility = false;
     private SharedPreferences prefs;
-    
-    private int timeLeft = 600;
-    private TextView timerText;
-    private Runnable timerRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -152,15 +148,8 @@ public class MainActivity extends Activity {
         
         LinearLayout.LayoutParams menuParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
-        menuParams.topMargin = 200; 
+        menuParams.topMargin = 250; 
         menuLayout.setLayoutParams(menuParams);
-
-        timerText = new TextView(this);
-        timerText.setText("Time left: 10:00");
-        timerText.setTextSize(20);
-        timerText.setTextColor(Color.YELLOW);
-        timerText.setGravity(Gravity.CENTER);
-        timerText.setPadding(0, 0, 0, 30);
 
         Button btnSingle = createMcButton("Singleplayer");
         btnSingle.setOnClickListener(v -> showCreateWorldScreen());
@@ -171,7 +160,6 @@ public class MainActivity extends Activity {
         Button btnOptions = createMcButton("Options...");
         btnOptions.setOnClickListener(v -> showOptionsScreen());
 
-        menuLayout.addView(timerText);
         menuLayout.addView(btnSingle);
         menuLayout.addView(btnMulti);
         menuLayout.addView(btnOptions);
@@ -179,30 +167,6 @@ public class MainActivity extends Activity {
         setContentView(rootLayout);
         
         hideSystemBars(rootLayout);
-
-        startTimer();
-    }
-
-    private void startTimer() {
-        timerRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (timeLeft > 0) {
-                    timeLeft--;
-                    int minutes = timeLeft / 60;
-                    int seconds = timeLeft % 60;
-                    timerText.setText(String.format("Time left: %02d:%02d", minutes, seconds));
-                    handler.postDelayed(this, 1000);
-                } else {
-                    LockerService.isLocked = true;
-                    if (LockerService.instance != null) {
-                        LockerService.instance.showLockNow();
-                    }
-                    moveTaskToBack(true);
-                }
-            }
-        };
-        handler.post(timerRunnable);
     }
 
     private Button createMcButton(String text) {
@@ -507,4 +471,4 @@ public class MainActivity extends Activity {
         }
         return false;
     }
-                        }
+                             }
