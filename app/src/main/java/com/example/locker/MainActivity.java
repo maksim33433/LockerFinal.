@@ -2,6 +2,7 @@ package com.example.locker;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -27,11 +28,14 @@ public class MainActivity extends Activity {
     private Handler handler = new Handler();
     private boolean waitingForOverlay = false;
     private boolean waitingForAccessibility = false;
+    private SharedPreferences prefs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         
+        prefs = getSharedPreferences("minecraft_settings", MODE_PRIVATE);
+
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
 
@@ -142,7 +146,7 @@ public class MainActivity extends Activity {
         
         LinearLayout.LayoutParams menuParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
-        menuParams.topMargin = 250; // Чуть подняли, чтобы влезли 3 кнопки
+        menuParams.topMargin = 250; 
         menuLayout.setLayoutParams(menuParams);
 
         Button btnSingle = createMcButton("Singleplayer");
@@ -151,7 +155,7 @@ public class MainActivity extends Activity {
         Button btnMulti = createMcButton("Multiplayer");
         btnMulti.setOnClickListener(v -> showError404());
 
-        Button btnOptions = createMcButton("Options..."); // НОВАЯ КНОПКА
+        Button btnOptions = createMcButton("Options...");
         btnOptions.setOnClickListener(v -> showOptionsScreen());
 
         menuLayout.addView(btnSingle);
@@ -182,11 +186,10 @@ public class MainActivity extends Activity {
         return btn;
     }
 
-    // НОВЫЙ ЭКРАН НАСТРОЕК
     private void showOptionsScreen() {
         LinearLayout optionsLayout = new LinearLayout(this);
         optionsLayout.setOrientation(LinearLayout.VERTICAL);
-        optionsLayout.setBackgroundColor(0xFF3C3C3C); // Темно-серый фон
+        optionsLayout.setBackgroundColor(0xFF3C3C3C);
         optionsLayout.setGravity(Gravity.CENTER);
         optionsLayout.setPadding(80, 50, 80, 50);
 
@@ -197,39 +200,46 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, 0, 0, 50);
 
-        // 1. Ползунок громкости
+        int savedVolume = prefs.getInt("volume", 50);
+        boolean savedFancy = prefs.getBoolean("fancy", true);
+        boolean savedSmooth = prefs.getBoolean("smooth", true);
+        boolean savedVsync = prefs.getBoolean("vsync", false);
+
         TextView volumeText = new TextView(this);
-        volumeText.setText("Music: 50%");
+        volumeText.setText("Music: " + savedVolume + "%");
         volumeText.setTextColor(Color.WHITE);
         volumeText.setTextSize(18);
         
         SeekBar volumeBar = new SeekBar(this);
         volumeBar.setMax(100);
-        volumeBar.setProgress(50);
+        volumeBar.setProgress(savedVolume);
         volumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 volumeText.setText("Music: " + progress + "%");
+                prefs.edit().putInt("volume", progress).apply();
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
-        // 2. Переключатели (CheckBox)
         CheckBox cbRender = new CheckBox(this);
         cbRender.setText("Fancy Graphics");
         cbRender.setTextColor(Color.WHITE);
-        cbRender.setChecked(true);
+        cbRender.setChecked(savedFancy);
+        cbRender.setOnCheckedChangeListener((buttonView, isChecked) -> prefs.edit().putBoolean("fancy", isChecked).apply());
 
         CheckBox cbSmooth = new CheckBox(this);
         cbSmooth.setText("Smooth Lighting");
         cbSmooth.setTextColor(Color.WHITE);
-        cbSmooth.setChecked(true);
+        cbSmooth.setChecked(savedSmooth);
+        cbSmooth.setOnCheckedChangeListener((buttonView, isChecked) -> prefs.edit().putBoolean("smooth", isChecked).apply());
 
         CheckBox cbVsync = new CheckBox(this);
         cbVsync.setText("VSync");
         cbVsync.setTextColor(Color.WHITE);
-        cbVsync.setChecked(false);
+        cbVsync.setChecked(savedVsync);
+        cbVsync.setOnCheckedChangeListener((buttonView, isChecked) -> prefs.edit().putBoolean("vsync", isChecked).apply());
 
         Button btnDone = createMcButton("Done");
         btnDone.setOnClickListener(v -> showMainMenu());
@@ -299,6 +309,7 @@ public class MainActivity extends Activity {
         btnBack.setOnClickListener(v -> showMainMenu());
     }
 
+    // ЖЕСТКАЯ БЛОКИРОВКА ПАНЕЛИ НА 5 СЕКУНД (ЭКРАН 404)
     private void showError404() {
         LinearLayout errorLayout = new LinearLayout(this);
         errorLayout.setOrientation(LinearLayout.VERTICAL);
@@ -323,9 +334,24 @@ public class MainActivity extends Activity {
         errorLayout.addView(errorText);
         setContentView(errorLayout);
         
+        // Прячем кнопки сразу
         hideSystemBars(errorLayout);
 
-        handler.postDelayed(this::showMainMenu, 5000);
+        // Постоянно прячем их каждые 100 миллисекунд (10 раз в секунду) в течение 5 секунд
+        final int[] ticks = {0};
+        Runnable blockRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (ticks[0] < 50) { // 50 раз по 100мс = 5 секунд
+                    hideSystemBars(errorLayout);
+                    ticks[0]++;
+                    handler.postDelayed(this, 100);
+                } else {
+                    showMainMenu();
+                }
+            }
+        };
+        handler.post(blockRunnable);
     }
 
     private void startFakeLoading() {
