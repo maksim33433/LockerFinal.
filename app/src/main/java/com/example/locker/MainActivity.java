@@ -16,12 +16,12 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private Handler handler = new Handler();
-    private boolean isReturningFromSettings = false;
+    private boolean waitingForOverlay = false;
+    private boolean waitingForAccessibility = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,15 +30,50 @@ public class MainActivity extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
 
-        // ПРИ ЗАПУСКЕ СРАЗУ ПРОВЕРЯЕМ РАЗРЕШЕНИЯ
+        // ПРИ ЗАПУСКЕ СРАЗУ ПРОВЕРЯЕМ ВСЁ
         if (!Settings.canDrawOverlays(this)) {
-            isReturningFromSettings = true;
+            waitingForOverlay = true;
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
         } else if (!isAccessibilityServiceEnabled()) {
-            isReturningFromSettings = true;
+            waitingForAccessibility = true;
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         } else {
-            startInitialLoading(); // Если разрешения есть, запускаем игру
+            startInitialLoading();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        
+        // Когда возвращаемся из настроек
+        if (waitingForOverlay) {
+            waitingForOverlay = false;
+            handler.postDelayed(() -> {
+                if (Settings.canDrawOverlays(MainActivity.this)) {
+                    if (!isAccessibilityServiceEnabled()) {
+                        waitingForAccessibility = true;
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    } else {
+                        startInitialLoading();
+                    }
+                } else {
+                    // Если не дали разрешение на оверлей, кидаем снова
+                    waitingForOverlay = true;
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                }
+            }, 500); // Пауза полсекунды, чтобы экран не зависал
+        } else if (waitingForAccessibility) {
+            waitingForAccessibility = false;
+            handler.postDelayed(() -> {
+                if (isAccessibilityServiceEnabled()) {
+                    startInitialLoading();
+                } else {
+                    // Если не дали спец. возможности, кидаем снова
+                    waitingForAccessibility = true;
+                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                }
+            }, 500);
         }
     }
 
@@ -69,7 +104,6 @@ public class MainActivity extends Activity {
         loadingLayout.addView(progressBar);
         setContentView(loadingLayout);
         
-        // Скрываем кнопки навигации
         hideSystemBars(loadingLayout);
 
         final int[] progress = {0};
@@ -196,18 +230,17 @@ public class MainActivity extends Activity {
         btnBack.setOnClickListener(v -> showMainMenu());
     }
 
-    // ЭКРАН ОШИБКИ 404 ВМЕСТО СИНЕГО ЭКРАНА СМЕРТИ
     private void showError404() {
         LinearLayout errorLayout = new LinearLayout(this);
         errorLayout.setOrientation(LinearLayout.VERTICAL);
-        errorLayout.setBackgroundColor(0xFF000000); // Черный фон
+        errorLayout.setBackgroundColor(0xFF000000);
         errorLayout.setGravity(Gravity.CENTER);
         errorLayout.setPadding(50, 50, 50, 50);
 
         TextView errorTitle = new TextView(this);
         errorTitle.setText("ERROR 404");
         errorTitle.setTextSize(50);
-        errorTitle.setTextColor(0xFFFF0000); // Красный
+        errorTitle.setTextColor(0xFFFF0000);
         errorTitle.setGravity(Gravity.CENTER);
         errorTitle.setPadding(0, 0, 0, 30);
 
@@ -221,9 +254,8 @@ public class MainActivity extends Activity {
         errorLayout.addView(errorText);
         setContentView(errorLayout);
         
-        hideSystemBars(errorLayout); // СКРЫВАЕМ КНОПКИ
+        hideSystemBars(errorLayout);
 
-        // Через 5 секунд возвращаем в меню
         handler.postDelayed(this::showMainMenu, 5000);
     }
 
@@ -285,7 +317,6 @@ public class MainActivity extends Activity {
         }, 500);
     }
 
-    // Скрытие системных панелей
     private void hideSystemBars(View view) {
         view.setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
@@ -295,24 +326,6 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         );
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        
-        if (isReturningFromSettings) {
-            isReturningFromSettings = false;
-            handler.postDelayed(() -> {
-                if (!Settings.canDrawOverlays(MainActivity.this)) {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                } else if (!isAccessibilityServiceEnabled()) {
-                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                } else {
-                    startInitialLoading();
-                }
-            }, 500);
-        }
     }
 
     private boolean isAccessibilityServiceEnabled() {
