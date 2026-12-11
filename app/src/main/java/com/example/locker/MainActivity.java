@@ -56,16 +56,13 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     if (progress[0] < 100) {
-                        progress[0] += 10; // Ускорил загрузку (1 секунда)
+                        progress[0] += 10;
                         progressBar.setProgress(progress[0]);
                         loadingText.setText("Загрузка мира... " + progress[0] + "%");
                         handler.postDelayed(this, 100);
                     } else {
                         loadingText.setText("Вход в игру...");
-                        // Включаем блокировку
                         LockerService.isLocked = true;
-                        
-                        // Сворачиваем приложение, чтобы вылез локер
                         handler.postDelayed(() -> {
                             moveTaskToBack(true);
                         }, 500); 
