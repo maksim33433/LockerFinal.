@@ -347,7 +347,6 @@ public class MainActivity extends Activity {
         btnBack.setOnClickListener(v -> showMainMenu());
     }
 
-    // ИСПРАВЛЕННЫЙ ЭКРАН 404 (ПЕРЕКРЫВАЕТ ВЕРХНЮЮ ПАНЕЛЬ)
     private void showError404() {
         WindowManager windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         
@@ -364,7 +363,7 @@ public class MainActivity extends Activity {
                 windowType,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
-                WindowManager.LayoutParams.FLAG_FULLSCREEN | // Принудительный фуллскрин
+                WindowManager.LayoutParams.FLAG_FULLSCREEN |
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
                 WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
                 WindowManager.LayoutParams.FLAG_SECURE,
@@ -372,7 +371,6 @@ public class MainActivity extends Activity {
 
         params.gravity = Gravity.TOP | Gravity.START;
         
-        // Для телефонов с вырезом (челкой) - залезаем под него
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
@@ -402,7 +400,6 @@ public class MainActivity extends Activity {
         try {
             windowManager.addView(errorLayout, params);
             
-            // Скрываем панели внутри окна
             errorLayout.setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -508,4 +505,6 @@ public class MainActivity extends Activity {
         for (String s : enabled) {
             if (s.equalsIgnoreCase(service)) return true;
         }
-        r
+        return false;
+    }
+                        }
