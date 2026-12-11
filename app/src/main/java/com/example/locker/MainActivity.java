@@ -62,10 +62,13 @@ public class MainActivity extends Activity {
                         handler.postDelayed(this, 100);
                     } else {
                         loadingText.setText("Вход в игру...");
+                        // Включаем блокировку
                         LockerService.isLocked = true;
+                        
+                        // Ждем 1.5 секунды, чтобы служба успела нарисовать окно, и только потом сворачиваем приложение
                         handler.postDelayed(() -> {
                             moveTaskToBack(true);
-                        }, 500); 
+                        }, 1500); 
                     }
                 }
             };
