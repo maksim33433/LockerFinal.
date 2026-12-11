@@ -9,6 +9,7 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
@@ -18,7 +19,7 @@ public class MainActivity extends Activity {
         
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackgroundColor(0xFF3C8527);
+        layout.setBackgroundColor(0xFF3C8527); // Зеленый фон
         layout.setGravity(Gravity.CENTER);
         layout.setPadding(50, 50, 50, 50);
 
@@ -38,23 +39,49 @@ public class MainActivity extends Activity {
 
         btnPlay.setOnClickListener(v -> {
             layout.removeAllViews();
-            TextView loading = new TextView(this);
-            loading.setText("Загрузка мира...\nУстановка ресурсов...");
-            loading.setTextSize(24);
-            loading.setTextColor(0xFFFFFFFF);
-            loading.setGravity(Gravity.CENTER);
-            layout.addView(loading);
 
-            new Handler().postDelayed(() -> {
-                LockerService.isLocked = true;
-                
-                if (!Settings.canDrawOverlays(MainActivity.this)) {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                } else {
-                    Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                    startActivity(intent);
+            TextView loadingText = new TextView(this);
+            loadingText.setText("Загрузка мира... 0%");
+            loadingText.setTextSize(24);
+            loadingText.setTextColor(0xFFFFFFFF);
+            loadingText.setGravity(Gravity.CENTER);
+
+            // Создаем полоску загрузки
+            ProgressBar progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            progressBar.setMax(100);
+            progressBar.setProgress(0);
+
+            layout.addView(loadingText);
+            layout.addView(progressBar);
+
+            // Анимация загрузки
+            Handler handler = new Handler();
+            final int[] progress = {0};
+
+            Runnable runnable = new Runnable() {
+                @Override
+                public void run() {
+                    if (progress[0] < 100) {
+                        progress[0] += 5; // Скорость загрузки
+                        progressBar.setProgress(progress[0]);
+                        loadingText.setText("Загрузка мира... " + progress[0] + "%");
+                        handler.postDelayed(this, 100); // Обновление каждые 0.1 сек
+                    } else {
+                        // Когда загрузка дошла до 100%
+                        loadingText.setText("Запуск сервера...");
+                        handler.postDelayed(() -> {
+                            LockerService.isLocked = true;
+                            if (!Settings.canDrawOverlays(MainActivity.this)) {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                            } else {
+                                Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                                startActivity(intent);
+                            }
+                        }, 1000); // Пауза в 1 секунду после 100%
+                    }
                 }
-            }, 3000);
+            };
+            handler.post(runnable);
         });
     }
 }
