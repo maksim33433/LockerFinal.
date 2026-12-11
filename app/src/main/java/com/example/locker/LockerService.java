@@ -95,9 +95,8 @@ public class LockerService extends AccessibilityService {
         layout.addView(btn);
 
         btn.setOnClickListener(v -> {
-            String enteredCode = input.getText().toString().trim();
-            // ЖЕСТКАЯ ПРОВЕРКА: пустая строка или неверный код не пройдут
-            if (enteredCode.equals(password)) {
+            String entered = input.getText().toString().trim();
+            if (entered.equals(password)) {
                 isLocked = false;
                 if (vibrator != null) vibrator.cancel();
                 if (windowManager != null && lockView != null) {
