@@ -14,12 +14,17 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private Handler handler = new Handler();
-    private boolean waitingForAccessibility = false;
+    private boolean isReturningFromSettings = false;
+    private boolean isPlayClicked = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        
+        showStartScreen(); // Показываем экран при запуске
+    }
+
+    // Выносим отрисовку стартового экрана в отдельный метод
+    private void showStartScreen() {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(0xFF3C8527);
@@ -41,6 +46,9 @@ public class MainActivity extends Activity {
         setContentView(layout);
 
         btnPlay.setOnClickListener(v -> {
+            if (isPlayClicked) return;
+            isPlayClicked = true;
+            
             layout.removeAllViews();
             TextView loadingText = new TextView(this);
             loadingText.setText("Загрузка мира... 0%");
@@ -67,7 +75,7 @@ public class MainActivity extends Activity {
                         handler.postDelayed(this, 100);
                     } else {
                         loadingText.setText("Запуск...");
-                        handler.postDelayed(() -> checkPermissions(), 1000);
+                        handler.postDelayed(() -> checkPermissions(), 500);
                     }
                 }
             };
@@ -77,14 +85,12 @@ public class MainActivity extends Activity {
 
     private void checkPermissions() {
         if (!Settings.canDrawOverlays(this)) {
-            // Сначала запрашиваем оверлей
+            isReturningFromSettings = true;
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
         } else if (!isAccessibilityServiceEnabled()) {
-            // Если оверлей есть, запрашиваем спец. возможности
-            waitingForAccessibility = true;
+            isReturningFromSettings = true;
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         } else {
-            // Если всё уже дано, запускаем
             activateLocker();
         }
     }
@@ -93,32 +99,36 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         
-        // Логика возврата из настроек
-        if (waitingForAccessibility) {
-            // Вернулись из настроек спец. возможностей
-            if (isAccessibilityServiceEnabled()) {
-                waitingForAccessibility = false;
-                activateLocker();
-            }
-        } else if (Settings.canDrawOverlays(this) && !isAccessibilityServiceEnabled()) {
-            // Вернулись из настроек оверлея, теперь кидаем на спец. возможности
-            waitingForAccessibility = true;
-            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        } else if (Settings.canDrawOverlays(this) && isAccessibilityServiceEnabled()) {
-            // Всё уже включено
-            activateLocker();
+        // Если приложение вернулось из фона и локер был выключен, показываем стартовый экран
+        if (!LockerService.isLocked && !isReturningFromSettings) {
+            isPlayClicked = false; // Сбрасываем флаг кнопки
+            showStartScreen(); // Отрисовываем экран "MINECRAFT" заново
+        }
+
+        if (isReturningFromSettings) {
+            isReturningFromSettings = false;
+            
+            handler.postDelayed(() -> {
+                if (!Settings.canDrawOverlays(MainActivity.this)) {
+                    checkPermissions();
+                } else if (!isAccessibilityServiceEnabled()) {
+                    isReturningFromSettings = true;
+                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                } else {
+                    activateLocker();
+                }
+            }, 500);
         }
     }
 
     private void activateLocker() {
         LockerService.isLocked = true;
-        // Даем системе полсекунды, чтобы служба была готова
         handler.postDelayed(() -> {
             if (LockerService.instance != null) {
                 LockerService.instance.showLockNow();
             }
-            // Сворачиваем приложение
             moveTaskToBack(true);
+            isPlayClicked = false;
         }, 500);
     }
 
