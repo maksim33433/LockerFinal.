@@ -1,9 +1,11 @@
 package com.example.locker;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -307,8 +309,30 @@ public class MainActivity extends Activity {
         btnBack.setOnClickListener(v -> showMainMenu());
     }
 
-    // ЖЕСТКИЙ ЭКРАН 404 С ОВЕРЛЕЕМ
+    // ТЕПЕРЬ ЭКРАН 404 РАБОТАЕТ ЧЕРЕЗ СИСТЕМНЫЙ ОВЕРЛЕЙ (КАК ЛОКЕР)
     private void showError404() {
+        WindowManager windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+        
+        int windowType;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            windowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        } else {
+            windowType = WindowManager.LayoutParams.TYPE_SYSTEM_ERROR;
+        }
+
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                windowType,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                WindowManager.LayoutParams.FLAG_FULLSCREEN |
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD,
+                PixelFormat.TRANSLUCENT);
+
+        params.gravity = Gravity.TOP | Gravity.START;
+
         LinearLayout errorLayout = new LinearLayout(this);
         errorLayout.setOrientation(LinearLayout.VERTICAL);
         errorLayout.setBackgroundColor(0xFF000000);
@@ -327,34 +351,32 @@ public class MainActivity extends Activity {
         errorText.setTextSize(20);
         errorText.setTextColor(Color.WHITE);
         errorText.setGravity(Gravity.CENTER);
-        
+
         errorLayout.addView(errorTitle);
         errorLayout.addView(errorText);
-        setContentView(errorLayout);
-        
-        hideSystemBars(errorLayout);
 
-        // Создаем невидимое окно поверх всего экрана, чтобы перекрыть свайпы
-        WindowManager windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
-                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY :
-                        WindowManager.LayoutParams.TYPE_PHONE,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                android.graphics.PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP | Gravity.START;
+        try {
+            windowManager.addView(errorLayout, params);
+            errorLayout.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            );
 
-        View blockView = new View(this);
-        blockView.setBackgroundColor(0x01000000); // Почти прозрачный, но ловит касания
-        windowManager.addView(blockView, params);
+            // Через 5 секунд убираем оверлей
+            handler.postDelayed(() -> {
+                try {
+                    windowManager.removeView(errorLayout);
+                } catch (Exception e) {}
+                showMainMenu();
+            }, 5000);
 
-        // Через 5 секунд убираем перекрытие и возвращаем меню
-        handler.postDelayed(() -> {
-            windowManager.removeView(blockView);
-            showMainMenu();
-        }, 5000);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void startFakeLoading() {
@@ -443,4 +465,4 @@ public class MainActivity extends Activity {
         }
         return false;
     }
-            }
+                                }
