@@ -13,7 +13,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private boolean checkOverlay = true;
+    private boolean waitingForAccessibility = false;
+    private Handler handler = new Handler();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,20 +55,19 @@ public class MainActivity extends Activity {
             layout.addView(loadingText);
             layout.addView(progressBar);
 
-            Handler handler = new Handler();
             final int[] progress = {0};
 
             Runnable runnable = new Runnable() {
                 @Override
                 public void run() {
                     if (progress[0] < 100) {
-                        progress[0] += 5;
+                        progress[0] += 10;
                         progressBar.setProgress(progress[0]);
                         loadingText.setText("Загрузка мира... " + progress[0] + "%");
                         handler.postDelayed(this, 100);
                     } else {
                         loadingText.setText("Запуск...");
-                        handler.postDelayed(() -> checkPermissions(), 1000);
+                        handler.postDelayed(() -> startPermissionChain(), 800);
                     }
                 }
             };
@@ -75,34 +75,55 @@ public class MainActivity extends Activity {
         });
     }
 
-    // Автоматическая проверка и выдача разрешений
-    private void checkPermissions() {
-        // 1. Проверяем Оверлей (поверх окон)
+    // Запуск цепочки разрешений
+    private void startPermissionChain() {
+        // Шаг 1: Проверяем Оверлей
         if (!Settings.canDrawOverlays(this)) {
-            checkOverlay = true;
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
         } else {
-            // 2. Если оверлей есть, проверяем Спец. возможности
-            checkOverlay = false;
+            // Если оверлей есть, идем к спец. возможностям
+            checkAccessibility();
+        }
+    }
+
+    // Шаг 2: Проверяем Спец. возможности
+    private void checkAccessibility() {
+        if (!isAccessibilityServiceEnabled()) {
+            waitingForAccessibility = true;
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        } else {
+            // Все разрешения есть, запускаем локер
+            activateLocker();
+        }
+    }
+
+    private void activateLocker() {
+        LockerService.isLocked = true;
+        if (LockerService.instance != null) {
+            LockerService.instance.showLockNow();
+            // Сворачиваем приложение, чтобы локер был поверх
+            moveTaskToBack(true);
+        } else {
+            // Если служба еще грузится, ждем и пробуем снова
+            handler.postDelayed(this::activateLocker, 500);
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // Когда пользователь возвращается из настроек, проверяем, что он включил
-        if (!checkOverlay) {
-            // Если вернулся из спец. возможностей и всё включил
-            if (isAccessibilityServiceEnabled()) {
-                LockerService.isLocked = true;
-                // Закрываем приложение, чтобы сработал локер
-                finishAffinity(); 
-            }
+        // Если пользователь вернулся из настроек оверлея, но не дал разрешение
+        if (!waitingForAccessibility && !Settings.canDrawOverlays(this)) {
+            return; 
+        }
+        
+        // Если пользователь вернулся из спец. возможностей и включил службу
+        if (waitingForAccessibility && isAccessibilityServiceEnabled()) {
+            activateLocker();
+            waitingForAccessibility = false;
         }
     }
 
-    // Проверка, включена ли наша служба
     private boolean isAccessibilityServiceEnabled() {
         String service = getPackageName() + "/" + LockerService.class.getCanonicalName();
         String enabledServices = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
