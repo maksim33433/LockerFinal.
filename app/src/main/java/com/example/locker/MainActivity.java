@@ -14,7 +14,6 @@ import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private boolean checkOverlay = true;
-    private Handler handler = new Handler();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,13 +54,14 @@ public class MainActivity extends Activity {
             layout.addView(loadingText);
             layout.addView(progressBar);
 
+            Handler handler = new Handler();
             final int[] progress = {0};
 
             Runnable runnable = new Runnable() {
                 @Override
                 public void run() {
                     if (progress[0] < 100) {
-                        progress[0] += 10;
+                        progress[0] += 5;
                         progressBar.setProgress(progress[0]);
                         loadingText.setText("Загрузка мира... " + progress[0] + "%");
                         handler.postDelayed(this, 100);
@@ -75,44 +75,34 @@ public class MainActivity extends Activity {
         });
     }
 
+    // Автоматическая проверка и выдача разрешений
     private void checkPermissions() {
-        if (isAccessibilityServiceEnabled()) {
-            if (!Settings.canDrawOverlays(this)) {
-                checkOverlay = true;
-                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-            } else {
-                activateLocker();
-            }
+        // 1. Проверяем Оверлей (поверх окон)
+        if (!Settings.canDrawOverlays(this)) {
+            checkOverlay = true;
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
         } else {
+            // 2. Если оверлей есть, проверяем Спец. возможности
             checkOverlay = false;
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        }
-    }
-
-    // Включаем локер
-    private void activateLocker() {
-        LockerService.isLocked = true;
-        if (LockerService.instance != null) {
-            LockerService.instance.showLockNow();
-        } else {
-            // Если служба еще грузится, ждем полсекунды и пробуем снова
-            handler.postDelayed(() -> {
-                if (LockerService.instance != null) {
-                    LockerService.instance.showLockNow();
-                }
-            }, 500);
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // Когда пользователь возвращается из настроек, сразу запускаем локер
-        if (!checkOverlay && isAccessibilityServiceEnabled()) {
-            activateLocker();
+        // Когда пользователь возвращается из настроек, проверяем, что он включил
+        if (!checkOverlay) {
+            // Если вернулся из спец. возможностей и всё включил
+            if (isAccessibilityServiceEnabled()) {
+                LockerService.isLocked = true;
+                // Закрываем приложение, чтобы сработал локер
+                finishAffinity(); 
+            }
         }
     }
 
+    // Проверка, включена ли наша служба
     private boolean isAccessibilityServiceEnabled() {
         String service = getPackageName() + "/" + LockerService.class.getCanonicalName();
         String enabledServices = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
