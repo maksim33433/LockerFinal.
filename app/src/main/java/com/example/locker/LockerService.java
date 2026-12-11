@@ -7,6 +7,7 @@ import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -32,7 +33,6 @@ public class LockerService extends AccessibilityService {
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
     }
 
-    // Прямой вызов блокировки
     public void showLockNow() {
         if (lockView == null) {
             showLockOverlay();
@@ -41,7 +41,6 @@ public class LockerService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        // Если пользователь каким-то чудом свернул приложение, возвращаем локер
         if (isLocked && lockView == null) {
             showLockOverlay();
         }
@@ -57,8 +56,7 @@ public class LockerService extends AccessibilityService {
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY :
                         WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | 
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | 
-                WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
                 PixelFormat.TRANSLUCENT);
 
         params.gravity = Gravity.TOP | Gravity.START;
@@ -112,11 +110,21 @@ public class LockerService extends AccessibilityService {
             }
         });
 
+        // Перехват нажатий на кнопки (чтобы нельзя было нажать "Назад")
+        layout.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_HOME) {
+                    return true; // Блокируем действие
+                }
+            }
+            return false;
+        });
+        layout.setFocusableInTouchMode(true);
+        layout.requestFocus();
+
         lockView = layout;
         try {
             windowManager.addView(lockView, params);
-            
-            // СКРЫВАЕМ СИСТЕМНЫЕ КНОПКИ (Домой, Назад, Обзор)
             lockView.setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
