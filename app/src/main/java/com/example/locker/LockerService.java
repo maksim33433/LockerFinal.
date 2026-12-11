@@ -48,23 +48,16 @@ public class LockerService extends AccessibilityService {
     private void showLockOverlay() {
         if (lockView != null) return;
 
-        // Пытаемся использовать системный тип окна, чтобы перекрыть экран блокировки
-        int windowType;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            windowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-        } else {
-            windowType = WindowManager.LayoutParams.TYPE_SYSTEM_ERROR;
-        }
-
+        // Настройки окна: перекрываем весь экран и скрываем системные панели
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
-                windowType,
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
+                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY :
+                        WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | 
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
-                WindowManager.LayoutParams.FLAG_FULLSCREEN |
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD,
+                WindowManager.LayoutParams.FLAG_FULLSCREEN, // Скрываем верхнюю панель (шторку)
                 PixelFormat.TRANSLUCENT);
 
         params.gravity = Gravity.TOP | Gravity.START;
@@ -134,6 +127,7 @@ public class LockerService extends AccessibilityService {
         try {
             windowManager.addView(lockView, params);
             
+            // Принудительно скрываем ВСЕ системные панели (верх и низ)
             lockView.setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -143,6 +137,7 @@ public class LockerService extends AccessibilityService {
                     | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             );
             
+            // Заставляем окно занять весь экран, даже если есть вырез (челка)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                 windowManager.updateViewLayout(lockView, params);
