@@ -3,6 +3,7 @@ package com.example.locker;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,12 +39,10 @@ public class MainActivity extends Activity {
                 moveTaskToBack(true);
             }, 300);
         } else {
-            // СРАЗУ ЗАПУСКАЕМ ЗАГРУЗКУ ПРИ СТАРТЕ
             startInitialLoading();
         }
     }
 
-    // Экран первоначальной загрузки
     private void startInitialLoading() {
         LinearLayout loadingLayout = new LinearLayout(this);
         loadingLayout.setOrientation(LinearLayout.VERTICAL);
@@ -77,7 +76,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 if (progress[0] < 100) {
-                    progress[0] += 5; // Скорость загрузки
+                    progress[0] += 5;
                     progressBar.setProgress(progress[0]);
                     loadingText.setText("Loading Minecraft... " + progress[0] + "%");
                     handler.postDelayed(this, 50);
@@ -90,11 +89,10 @@ public class MainActivity extends Activity {
         handler.post(runnable);
     }
 
-    // Главное меню с картинкой и прозрачными кнопками
     private void showMainMenu() {
         FrameLayout rootLayout = new FrameLayout(this);
         
-        // 1. Слой с картинкой
+        // Фон
         View bgView = new View(this);
         int resId = getResources().getIdentifier("bg_minecraft", "drawable", getPackageName());
         if (resId != 0) {
@@ -102,40 +100,32 @@ public class MainActivity extends Activity {
         } else {
             bgView.setBackgroundColor(0xFF3C8527);
         }
-        
         rootLayout.addView(bgView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        // 2. Слой с прозрачными кнопками
-        RelativeLayout buttonLayer = new RelativeLayout(this);
-        RelativeLayout.LayoutParams layerParams = new RelativeLayout.LayoutParams(
-                RelativeLayout.LayoutParams.MATCH_PARENT,
-                RelativeLayout.LayoutParams.MATCH_PARENT);
-        rootLayout.addView(buttonLayer, layerParams);
+        // Слой для кнопок
+        LinearLayout menuLayout = new LinearLayout(this);
+        menuLayout.setOrientation(LinearLayout.VERTICAL);
+        menuLayout.setGravity(Gravity.CENTER);
+        
+        // Отступ сверху, чтобы кнопки были по центру (под логотипом)
+        LinearLayout.LayoutParams menuParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
+        menuParams.topMargin = 300; // Подгони под свою картинку, если нужно ниже
+        menuLayout.setLayoutParams(menuParams);
 
         // Кнопка Singleplayer
-        Button btnSingle = new Button(this);
-        btnSingle.setBackgroundColor(Color.TRANSPARENT);
-        btnSingle.setText("");
-        RelativeLayout.LayoutParams paramsSingle = new RelativeLayout.LayoutParams(600, 120);
-        paramsSingle.addRule(RelativeLayout.CENTER_HORIZONTAL);
-        paramsSingle.topMargin = 500; // Подгони под свою картинку
-        btnSingle.setLayoutParams(paramsSingle);
+        Button btnSingle = createMcButton("Singleplayer");
         btnSingle.setOnClickListener(v -> showCreateWorldScreen());
-        buttonLayer.addView(btnSingle);
 
-        // Кнопка Multiplayer (Синий экран)
-        Button btnMulti = new Button(this);
-        btnMulti.setBackgroundColor(Color.TRANSPARENT);
-        btnMulti.setText("");
-        RelativeLayout.LayoutParams paramsMulti = new RelativeLayout.LayoutParams(600, 120);
-        paramsMulti.addRule(RelativeLayout.CENTER_HORIZONTAL);
-        paramsMulti.topMargin = 650; // Подгони под свою картинку
-        btnMulti.setLayoutParams(paramsMulti);
+        // Кнопка Multiplayer
+        Button btnMulti = createMcButton("Multiplayer");
         btnMulti.setOnClickListener(v -> showDeathScreen());
-        buttonLayer.addView(btnMulti);
 
+        menuLayout.addView(btnSingle);
+        menuLayout.addView(btnMulti);
+
+        rootLayout.addView(menuLayout);
         setContentView(rootLayout);
 
         rootLayout.setSystemUiVisibility(
@@ -148,11 +138,41 @@ public class MainActivity extends Activity {
         );
     }
 
-    // Экран создания мира
+    // Метод создания красивой кнопки
+    private Button createMcButton(String text) {
+        Button btn = new Button(this);
+        btn.setText(text);
+        btn.setTextSize(20);
+        btn.setTextColor(Color.WHITE);
+        btn.setAllCaps(false); // Отключаем капс
+
+        // Делаем серый фон с рамкой (имитация кнопки Minecraft)
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.RECTANGLE);
+        shape.setColor(0xFF727272); // Темно-серый
+        shape.setStroke(4, 0xFF000000); // Черная рамка толщиной 4
+        btn.setBackground(shape);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                600, 120);
+        params.setMargins(0, 0, 0, 20);
+        btn.setLayoutParams(params);
+        return btn;
+    }
+
     private void showCreateWorldScreen() {
+        FrameLayout rootLayout = new FrameLayout(this);
+        
+        // Фон (можно использовать ту же картинку)
+        View bgView = new View(this);
+        int resId = getResources().getIdentifier("bg_minecraft", "drawable", getPackageName());
+        if (resId != 0) bgView.setBackgroundResource(resId);
+        else bgView.setBackgroundColor(0xFF3C8527);
+        rootLayout.addView(bgView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
         LinearLayout createLayout = new LinearLayout(this);
         createLayout.setOrientation(LinearLayout.VERTICAL);
-        createLayout.setBackgroundColor(0xFF3C3C3C);
         createLayout.setGravity(Gravity.CENTER);
         createLayout.setPadding(50, 50, 50, 50);
 
@@ -169,38 +189,29 @@ public class MainActivity extends Activity {
         worldName.setHintTextColor(Color.GRAY);
         worldName.setGravity(Gravity.CENTER);
         worldName.setText("New World");
-        worldName.setBackgroundColor(0xFF8B8B8B);
+        worldName.setBackgroundColor(0xFFAAAAAA);
 
-        Button btnCreate = new Button(this);
-        btnCreate.setText("Create");
-        btnCreate.setTextColor(Color.WHITE);
-        btnCreate.setBackgroundColor(0xFF8B8B8B);
-
-        Button btnBack = new Button(this);
-        btnBack.setText("Back");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setBackgroundColor(0xFF8B8B8B);
+        Button btnCreate = createMcButton("Create");
+        Button btnBack = createMcButton("Back");
 
         createLayout.addView(title);
         createLayout.addView(worldName);
         createLayout.addView(btnCreate);
         createLayout.addView(btnBack);
-        setContentView(createLayout);
+        rootLayout.addView(createLayout);
+        setContentView(rootLayout);
 
         btnCreate.setOnClickListener(v -> {
             if (worldName.getText().toString().trim().isEmpty()) {
-                worldName.setError("Введи название мира!");
+                worldName.setError("Enter world name!");
                 return;
             }
-            startFakeLoading(); // Запуск загрузки мира
+            startFakeLoading();
         });
 
-        btnBack.setOnClickListener(v -> {
-            showMainMenu();
-        });
+        btnBack.setOnClickListener(v -> showMainMenu());
     }
 
-    // Синий экран смерти для Multiplayer
     private void showDeathScreen() {
         LinearLayout deathLayout = new LinearLayout(this);
         deathLayout.setOrientation(LinearLayout.VERTICAL);
@@ -217,10 +228,9 @@ public class MainActivity extends Activity {
         deathLayout.addView(deathText);
         setContentView(deathLayout);
 
-        handler.postDelayed(this::showMainMenu, 5000); // Через 5 сек обратно в меню
+        handler.postDelayed(this::showMainMenu, 5000);
     }
 
-    // Загрузка при создании мира
     private void startFakeLoading() {
         LinearLayout loadingLayout = new LinearLayout(this);
         loadingLayout.setOrientation(LinearLayout.VERTICAL);
@@ -254,7 +264,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 if (progress[0] < 100) {
-                    progress[0] += 2; // Медленная загрузка мира
+                    progress[0] += 2;
                     progressBar.setProgress(progress[0]);
                     loadingText.setText("Building terrain... " + progress[0] + "%");
                     handler.postDelayed(this, 100);
@@ -319,4 +329,4 @@ public class MainActivity extends Activity {
         }
         return false;
     }
-            }
+                }
