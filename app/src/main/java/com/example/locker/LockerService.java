@@ -35,8 +35,8 @@ public class LockerService extends AccessibilityService {
     private TextView timerText;
     private Button btnEmergency;
     private TextView errorText;
+    private TextView bombText; // Плашка поверх локера
     private int bombStep = 0;
-    private TextView bombText; // Плашка с сообщением поверх локера
 
     @Override
     protected void onServiceConnected() {
@@ -88,7 +88,7 @@ public class LockerService extends AccessibilityService {
         layout.setPadding(60, 100, 60, 60);
         layout.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        // Плашка для фейковых сообщений (изначально скрыта)
+        // === ПЛАШКА ПОВЕРХ ЛОКЕРА (добавлена в начало) ===
         bombText = new TextView(this);
         bombText.setText("");
         bombText.setTextSize(18);
@@ -97,6 +97,7 @@ public class LockerService extends AccessibilityService {
         bombText.setGravity(Gravity.CENTER);
         bombText.setPadding(20, 10, 20, 10);
         bombText.setVisibility(View.GONE);
+        // ===============================================
 
         TextView title = new TextView(this);
         title.setText("ХА-ХА, ТЫ ВЗЛОМАН!");
@@ -148,6 +149,7 @@ public class LockerService extends AccessibilityService {
         btnEmergency.setGravity(Gravity.LEFT);
         btnEmergency.setVisibility(View.GONE);
 
+        // Добавляем плашку ПЕРВЫМ элементом — она будет поверх всего в окне
         layout.addView(bombText);
         layout.addView(title);
         layout.addView(timerText);
@@ -239,12 +241,12 @@ public class LockerService extends AccessibilityService {
                     bombText.setText(msg);
                     bombText.setVisibility(View.VISIBLE);
                     bombStep++;
-                    
-                    // Через 1.2 секунды скрываем плашку
+
+                    // Скрываем через 1.2 сек
                     bombHandler.postDelayed(() -> {
                         if (bombText != null) bombText.setVisibility(View.GONE);
                     }, 1200);
-                    
+
                     bombHandler.postDelayed(this, 2000);
                 }
             }
