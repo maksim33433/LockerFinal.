@@ -35,7 +35,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        
+
+        // Запрос разрешения на уведомления (Android 13+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+
         prefs = getSharedPreferences("minecraft_settings", MODE_PRIVATE);
 
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -55,7 +62,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        
+
         if (waitingForOverlay) {
             waitingForOverlay = false;
             handler.postDelayed(() -> {
@@ -100,7 +107,7 @@ public class MainActivity extends Activity {
         ProgressBar progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
         progressBar.setProgress(0);
-        
+
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -110,7 +117,7 @@ public class MainActivity extends Activity {
         loadingLayout.addView(loadingText);
         loadingLayout.addView(progressBar);
         setContentView(loadingLayout);
-        
+
         hideSystemBars(loadingLayout);
 
         final int[] progress = {0};
@@ -134,7 +141,7 @@ public class MainActivity extends Activity {
 
     private void showMainMenu() {
         FrameLayout rootLayout = new FrameLayout(this);
-        
+
         View bgView = new View(this);
         int resId = getResources().getIdentifier("bg_minecraft", "drawable", getPackageName());
         if (resId != 0) bgView.setBackgroundResource(resId);
@@ -145,10 +152,10 @@ public class MainActivity extends Activity {
         LinearLayout menuLayout = new LinearLayout(this);
         menuLayout.setOrientation(LinearLayout.VERTICAL);
         menuLayout.setGravity(Gravity.CENTER);
-        
+
         LinearLayout.LayoutParams menuParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT);
-        menuParams.topMargin = 250; 
+        menuParams.topMargin = 250;
         menuLayout.setLayoutParams(menuParams);
 
         Button btnSingle = createMcButton("Singleplayer");
@@ -165,7 +172,7 @@ public class MainActivity extends Activity {
         menuLayout.addView(btnOptions);
         rootLayout.addView(menuLayout);
         setContentView(rootLayout);
-        
+
         hideSystemBars(rootLayout);
     }
 
@@ -178,7 +185,7 @@ public class MainActivity extends Activity {
 
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
-        shape.setColor(0xFF727272); 
+        shape.setColor(0xFF727272);
         shape.setStroke(4, 0xFF000000);
         btn.setBackground(shape);
 
@@ -211,7 +218,7 @@ public class MainActivity extends Activity {
         volumeText.setText("Music: " + savedVolume + "%");
         volumeText.setTextColor(Color.WHITE);
         volumeText.setTextSize(18);
-        
+
         SeekBar volumeBar = new SeekBar(this);
         volumeBar.setMax(100);
         volumeBar.setProgress(savedVolume);
@@ -253,14 +260,14 @@ public class MainActivity extends Activity {
         optionsLayout.addView(cbSmooth);
         optionsLayout.addView(cbVsync);
         optionsLayout.addView(btnDone);
-        
+
         setContentView(optionsLayout);
         hideSystemBars(optionsLayout);
     }
 
     private void showCreateWorldScreen() {
         FrameLayout rootLayout = new FrameLayout(this);
-        
+
         View bgView = new View(this);
         int resId = getResources().getIdentifier("bg_minecraft", "drawable", getPackageName());
         if (resId != 0) bgView.setBackgroundResource(resId);
@@ -297,7 +304,7 @@ public class MainActivity extends Activity {
         createLayout.addView(btnBack);
         rootLayout.addView(createLayout);
         setContentView(rootLayout);
-        
+
         hideSystemBars(rootLayout);
 
         btnCreate.setOnClickListener(v -> {
@@ -313,7 +320,7 @@ public class MainActivity extends Activity {
 
     private void showError404() {
         WindowManager windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        
+
         int windowType;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             windowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
@@ -334,7 +341,7 @@ public class MainActivity extends Activity {
                 PixelFormat.TRANSLUCENT);
 
         params.gravity = Gravity.TOP | Gravity.START;
-        
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
@@ -363,7 +370,7 @@ public class MainActivity extends Activity {
 
         try {
             windowManager.addView(errorLayout, params);
-            
+
             errorLayout.setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -401,7 +408,7 @@ public class MainActivity extends Activity {
         ProgressBar progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
         progressBar.setProgress(0);
-        
+
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -411,7 +418,7 @@ public class MainActivity extends Activity {
         loadingLayout.addView(loadingText);
         loadingLayout.addView(progressBar);
         setContentView(loadingLayout);
-        
+
         hideSystemBars(loadingLayout);
 
         final int[] progress = {0};
@@ -426,7 +433,7 @@ public class MainActivity extends Activity {
                     handler.postDelayed(this, 100);
                 } else {
                     loadingText.setText("Saving world...");
-                    activateLocker(); 
+                    activateLocker();
                 }
             }
         };
@@ -464,11 +471,11 @@ public class MainActivity extends Activity {
         String service = getPackageName() + "/" + LockerService.class.getName();
         String enabledServices = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (enabledServices == null) return false;
-        
+
         String[] enabled = enabledServices.split(":");
         for (String s : enabled) {
             if (s.equalsIgnoreCase(service)) return true;
         }
         return false;
     }
-                             }
+}
