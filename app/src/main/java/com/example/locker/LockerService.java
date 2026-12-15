@@ -208,7 +208,6 @@ public class LockerService extends AccessibilityService {
         }
     }
 
-    // ===== БОМБЕР В РАЗНОБОЙ =====
     private void startBomber() {
         createNotificationChannel();
         bombHandler.removeCallbacksAndMessages(null);
@@ -226,8 +225,7 @@ public class LockerService extends AccessibilityService {
                 if (isLocked && lockView != null) {
                     sendFakeNotification();
                     bombStep++;
-                    // Случайная задержка от 700 до 2800 мс — в разнобой
-                    int delay = 700 + random.nextInt(2100);
+                    int delay = 300 + random.nextInt(600); // 300–900 мс, в разнобой
                     bombHandler.postDelayed(this, delay);
                 }
             }
