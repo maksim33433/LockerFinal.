@@ -204,11 +204,9 @@ public class LockerService extends AccessibilityService {
                 windowManager.updateViewLayout(lockView, params);
             }
 
-            // ИСПРАВЛЕНИЕ: requestDismissKeyguard требует Activity, а не Service.
-            // Оставляем только проверку KeyguardManager без вызова несовместимого метода.
             KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
             if (km != null) {
-                // Снятие блокировки обеспечивается флагами окна (FLAG_DISMISS_KEYGUARD / FLAG_SHOW_WHEN_LOCKED)
+                km.requestDismissKeyguard(this, null);
             }
 
             startTimer();
